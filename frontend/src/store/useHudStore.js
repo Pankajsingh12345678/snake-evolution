@@ -12,6 +12,7 @@ export const useHudStore = create((set) => ({
   foodCollected: 0,
   boostEnergy: 100,
   objectiveTarget: ARENA_CONFIG.objectiveTarget,
+  modeTask: null,
   leaderboard: [],
   minimap: {
     worldWidth: ARENA_CONFIG.worldWidth,

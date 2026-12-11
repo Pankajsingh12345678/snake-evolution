@@ -18,6 +18,7 @@ export default function GameplayHUD() {
   const foodCollected = useHudStore((s) => s.foodCollected);
   const boostEnergy = useHudStore((s) => s.boostEnergy);
   const objectiveTarget = useHudStore((s) => s.objectiveTarget);
+  const modeTask = useHudStore((s) => s.modeTask);
   const isPaused = useHudStore((s) => s.isPaused);
   const isGameOver = useHudStore((s) => s.isGameOver);
   const isVictory = useHudStore((s) => s.isVictory);
@@ -40,7 +41,9 @@ export default function GameplayHUD() {
     returnHomeStore();
   };
 
-  const objectivePct = Math.min(100, Math.round((score / objectiveTarget) * 100));
+  const objectivePct = modeTask
+    ? modeTask.pct
+    : Math.min(100, Math.round((score / objectiveTarget) * 100));
 
   // Mobile touch joystick refs
   const joystickCenterRef = useRef(null);
@@ -122,16 +125,21 @@ export default function GameplayHUD() {
           <div className="flex items-center gap-2 rounded-2xl border border-slate-500/40 bg-[#10132a]/75 px-3 py-1.5 shadow-lg backdrop-blur-sm">
             <span className="text-lg">🎁</span>
             <div className="flex flex-col">
-              <span className="text-[11px] sm:text-xs font-extrabold text-white">
-                {mode === 'multiplayer'
-                  ? `Friends Match • ${activePlayers} Alive`
-                  : mode === 'battle_royale'
-                    ? `Battle Royale • ${activePlayers} Alive`
-                    : mode === 'infinity'
-                      ? 'Infinity • Max Growth'
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] sm:text-xs font-extrabold text-white">
+                  {modeTask
+                    ? modeTask.title
+                    : mode === 'multiplayer'
+                      ? `Friends Match • ${activePlayers} Alive`
                       : `Eat ${objectiveTarget} yummies`}
-              </span>
-              <div className="mt-1 h-2 w-28 sm:w-44 overflow-hidden rounded-full bg-slate-800">
+                </span>
+                {modeTask && !modeTask.allCompleted && (
+                  <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                    +{modeTask.rewardCoins}🪙 ({modeTask.completedCount + 1}/{modeTask.totalCount})
+                  </span>
+                )}
+              </div>
+              <div className="mt-1 h-2 w-36 sm:w-52 overflow-hidden rounded-full bg-slate-800">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-200"
                   style={{ width: `${objectivePct}%` }}

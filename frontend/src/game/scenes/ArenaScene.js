@@ -10,6 +10,7 @@ import { AIController } from '@/game/entities/ai/AIController';
 import { CollisionSystem } from '@/game/systems/collision/CollisionSystem';
 import { EliminationSystem } from '@/game/systems/collision/EliminationSystem';
 import { MapManager } from '@/game/maps/MapManager';
+import { ModeTaskManager } from '@/game/systems/tasks/ModeTaskManager';
 import { useHudStore } from '@/store/useHudStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { useGameStore } from '@/store/useGameStore';
@@ -93,6 +94,7 @@ export default class ArenaScene extends Phaser.Scene {
       this.zoneGraphics = this.add.graphics().setDepth(4);
     }
 
+    this.modeTaskManager = new ModeTaskManager(this.mode);
     this.collisionSystem = new CollisionSystem();
 
     // 5. Desktop Controls (Mouse, WASD, Arrows, Space, Escape)
@@ -336,6 +338,27 @@ export default class ArenaScene extends Phaser.Scene {
       foods.push({ x: this.foodManager.foods[i].x, y: this.foodManager.foods[i].y });
     }
 
+    let modeTask = null;
+    if (this.modeTaskManager) {
+      const evalResult = this.modeTaskManager.evaluate({
+        size: this.player.segmentCount,
+        foodCollected: this.player.foodCollected,
+        score: this.player.score,
+        eliminations: this.player.eliminations,
+        rank: playerRank,
+        activePlayers: allSnakes.length,
+      });
+      modeTask = evalResult.hudTask;
+
+      if (evalResult.newlyCompleted.length > 0) {
+        for (const completed of evalResult.newlyCompleted) {
+          usePlayerStore.getState().addCoins(completed.rewardCoins);
+          this.player.bonusCoins = (this.player.bonusCoins || 0) + completed.rewardCoins;
+          this._spawnTaskBanner(`TASK DONE: ${completed.title} (+${completed.rewardCoins} Coins)`);
+        }
+      }
+    }
+
     useHudStore.getState().publishSnapshot({
       mode: this.mode,
       score: this.player.score,
@@ -344,8 +367,9 @@ export default class ArenaScene extends Phaser.Scene {
       activePlayers: allSnakes.length,
       eliminations: this.player.eliminations,
       foodCollected: this.player.foodCollected,
-      coinsEarned: Math.floor(this.player.score / 15) + this.player.eliminations * 10,
+      coinsEarned: Math.floor(this.player.score / 15) + (this.player.bonusCoins || 0),
       boostEnergy: Math.round(this.player.boostEnergy),
+      modeTask,
       leaderboard,
       minimap: {
         worldWidth: ARENA_CONFIG.worldWidth,
@@ -358,6 +382,30 @@ export default class ArenaScene extends Phaser.Scene {
         ais,
         foods,
       },
+    });
+  }
+
+  _spawnTaskBanner(message) {
+    if (!this.player) return;
+    const text = this.add
+      .text(this.player.x, this.player.y - 45, message, {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#4ade80',
+        stroke: '#052e16',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(24);
+
+    this.tweens.add({
+      targets: text,
+      y: this.player.y - 95,
+      alpha: 0,
+      duration: 1400,
+      ease: 'Cubic.easeOut',
+      onComplete: () => text.destroy(),
     });
   }
 

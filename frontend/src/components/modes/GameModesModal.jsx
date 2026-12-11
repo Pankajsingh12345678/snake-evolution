@@ -91,9 +91,15 @@ export default function GameModesModal() {
                   <Illustration />
                 </div>
 
-                <p className="mt-3 min-h-[3rem] text-xs sm:text-sm font-bold leading-snug text-white/95 drop-shadow">
+                <p className="mt-3 min-h-[2.6rem] text-xs sm:text-sm font-bold leading-snug text-white/95 drop-shadow">
                   {card.description}
                 </p>
+
+                {card.taskSummary && (
+                  <div className="mt-2 w-full rounded-xl bg-black/25 px-2.5 py-1.5 text-[11px] font-extrabold text-amber-200">
+                    {card.taskSummary}
+                  </div>
+                )}
               </div>
 
               <div className="mt-4 w-full">
