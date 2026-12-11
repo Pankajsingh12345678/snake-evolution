@@ -5,9 +5,13 @@ const progressionRoutes = require('./routes/progressionRoutes');
 
 const app = express();
 
+const allowedOrigins = env.CORS_ORIGIN.split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: env.CORS_ORIGIN,
+    origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
     credentials: true,
   })
 );

@@ -8,6 +8,7 @@ export const SCREENS = {
 export const MODALS = {
   NONE: null,
   GAME_MODES: 'game_modes',
+  PLAY_WITH_FRIENDS: 'play_with_friends',
   CUSTOMIZATION: 'customization',
   SHOP: 'shop',
   GIFT: 'gift',
@@ -21,4 +22,5 @@ export const GAME_MODES = {
   INFINITY: 'infinity',
   BATTLE_ROYALE: 'battle_royale',
   ARENA: 'arena',
+  MULTIPLAYER: 'multiplayer',
 };

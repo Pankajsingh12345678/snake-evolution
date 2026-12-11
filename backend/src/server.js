@@ -2,24 +2,24 @@ const http = require('http');
 const { Server } = require('socket.io');
 const app = require('./app');
 const env = require('./config/env');
+const { registerMultiplayerHandlers } = require('./sockets/handlers/multiplayerHandlers');
 
 const server = http.createServer(app);
 
+const allowedOrigins = env.CORS_ORIGIN.split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 const io = new Server(server, {
   cors: {
-    origin: env.CORS_ORIGIN,
+    origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
     methods: ['GET', 'POST'],
     credentials: true,
   },
+  transports: ['websocket', 'polling'],
 });
 
-io.on('connection', (socket) => {
-  socket.on('ping_check', (callback) => {
-    if (typeof callback === 'function') {
-      callback({ ok: true, serverTime: Date.now() });
-    }
-  });
-});
+registerMultiplayerHandlers(io);
 
 server.listen(env.PORT, () => {
   console.log(`Snake Evolution backend listening on http://localhost:${env.PORT}`);

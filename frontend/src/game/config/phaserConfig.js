@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import BootScene from '@/game/scenes/BootScene';
 import ArenaScene from '@/game/scenes/ArenaScene';
+import MultiplayerArenaScene from '@/game/scenes/MultiplayerArenaScene';
 
 export function createPhaserConfig(parentElement, initialData = {}) {
   return {
@@ -14,6 +15,6 @@ export function createPhaserConfig(parentElement, initialData = {}) {
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [BootScene, ArenaScene],
+    scene: [BootScene, ArenaScene, MultiplayerArenaScene],
   };
 }

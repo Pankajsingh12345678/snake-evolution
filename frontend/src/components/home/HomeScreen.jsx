@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '@/store/useGameStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { MODALS } from '@/constants/gameConstants';
@@ -13,7 +13,8 @@ import GameModesModal from '@/components/modes/GameModesModal';
 import QuickFeatureModal from '@/components/common/QuickFeatureModal';
 import SkinSelection from '@/components/skins/SkinSelection';
 import MapSelection from '@/components/maps/MapSelection';
-import { Sparkles } from 'lucide-react';
+import PlayWithFriendsModal from '@/components/multiplayer/PlayWithFriendsModal';
+import { Sparkles, Users } from 'lucide-react';
 
 export default function HomeScreen() {
   const openModal = useGameStore((s) => s.openModal);
@@ -22,10 +23,19 @@ export default function HomeScreen() {
   const startBiggerBoost = usePlayerStore((s) => s.startBiggerBoost);
   const toggleStartBigger = usePlayerStore((s) => s.toggleStartBigger);
   const hydrateFromStorage = usePlayerStore((s) => s.hydrateFromStorage);
+  const [inviteCode, setInviteCode] = useState('');
 
   useEffect(() => {
     hydrateFromStorage();
-  }, [hydrateFromStorage]);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam && roomParam.trim().length === 6) {
+        setInviteCode(roomParam.trim().toUpperCase());
+        openModal(MODALS.PLAY_WITH_FRIENDS);
+      }
+    }
+  }, [hydrateFromStorage, openModal]);
 
   return (
     <BluePatternBackground>
@@ -74,23 +84,34 @@ export default function HomeScreen() {
           </span>
         </button>
 
-        {/* Main Glossy PLAY Button */}
-        <button
-          type="button"
-          onClick={() => openModal(MODALS.GAME_MODES)}
-          className="group relative flex h-16 w-48 sm:h-20 sm:w-64 items-center justify-center rounded-2xl border-[3px] border-[#92400e] bg-gradient-to-b from-[#fde047] via-[#fbbf24] to-[#f59e0b] shadow-[0_8px_0_#b45309,0_14px_26px_rgba(0,0,0,0.4)] transition hover:brightness-105 active:translate-y-1 active:shadow-[0_4px_0_#b45309]"
-        >
-          <span className="pointer-events-none absolute inset-x-2 top-1 h-4 rounded-t-xl bg-white/35" />
-          <span
-            className="text-3xl sm:text-4xl font-black tracking-wider text-white"
-            style={{
-              textShadow:
-                '0 2px 0 #92400e, 0 -1px 0 #92400e, 2px 0 0 #92400e, -2px 0 0 #92400e, 0 4px 6px rgba(0,0,0,0.35)',
-            }}
+        {/* Main Glossy PLAY + Play With Friends */}
+        <div className="flex flex-col items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => openModal(MODALS.GAME_MODES)}
+            className="group relative flex h-16 w-48 sm:h-20 sm:w-64 items-center justify-center rounded-2xl border-[3px] border-[#92400e] bg-gradient-to-b from-[#fde047] via-[#fbbf24] to-[#f59e0b] shadow-[0_8px_0_#b45309,0_14px_26px_rgba(0,0,0,0.4)] transition hover:brightness-105 active:translate-y-1 active:shadow-[0_4px_0_#b45309]"
           >
-            PLAY
-          </span>
-        </button>
+            <span className="pointer-events-none absolute inset-x-2 top-1 h-4 rounded-t-xl bg-white/35" />
+            <span
+              className="text-3xl sm:text-4xl font-black tracking-wider text-white"
+              style={{
+                textShadow:
+                  '0 2px 0 #92400e, 0 -1px 0 #92400e, 2px 0 0 #92400e, -2px 0 0 #92400e, 0 4px 6px rgba(0,0,0,0.35)',
+              }}
+            >
+              PLAY
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openModal(MODALS.PLAY_WITH_FRIENDS)}
+            className="flex items-center gap-2 rounded-xl border-2 border-[#081a40] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-5 py-2 text-xs sm:text-sm font-black tracking-wide text-white shadow-[0_4px_0_#071533] transition hover:brightness-110 active:translate-y-0.5"
+          >
+            <Users className="h-4 w-4" />
+            PLAY WITH FRIENDS
+          </button>
+        </div>
 
         {/* Right Secondary Start Bigger Bonus Button */}
         <div className="flex flex-col items-center">
@@ -120,6 +141,7 @@ export default function HomeScreen() {
 
       {/* Modals */}
       <GameModesModal />
+      <PlayWithFriendsModal initialRoomCode={inviteCode} />
       <SkinSelection />
       <MapSelection />
       <QuickFeatureModal />

@@ -3,6 +3,8 @@
 import { useRef } from 'react';
 import { useHudStore } from '@/store/useHudStore';
 import { useGameStore } from '@/store/useGameStore';
+import { useMultiplayerStore } from '@/store/useMultiplayerStore';
+import { getSocket } from '@/services/socket/SocketClient';
 import { GoldCoinIcon } from '@/components/home/ArcadeIcons';
 import Minimap from '@/components/minimap/Minimap';
 import Leaderboard from '@/components/leaderboard/Leaderboard';
@@ -28,7 +30,15 @@ export default function GameplayHUD() {
   const triggerRestart = useHudStore((s) => s.triggerRestart);
   const toggleSound = useHudStore((s) => s.toggleSound);
   const toggleMusic = useHudStore((s) => s.toggleMusic);
-  const returnHome = useGameStore((s) => s.returnHome);
+  const returnHomeStore = useGameStore((s) => s.returnHome);
+
+  const handleReturnHome = () => {
+    if (mode === 'multiplayer') {
+      getSocket()?.emit('room:leave');
+      useMultiplayerStore.getState().leaveRoomState();
+    }
+    returnHomeStore();
+  };
 
   const objectivePct = Math.min(100, Math.round((score / objectiveTarget) * 100));
 
@@ -113,11 +123,13 @@ export default function GameplayHUD() {
             <span className="text-lg">🎁</span>
             <div className="flex flex-col">
               <span className="text-[11px] sm:text-xs font-extrabold text-white">
-                {mode === 'battle_royale'
-                  ? `Battle Royale • ${activePlayers} Alive`
-                  : mode === 'infinity'
-                    ? 'Infinity • Max Growth'
-                    : `Eat ${objectiveTarget} yummies`}
+                {mode === 'multiplayer'
+                  ? `Friends Match • ${activePlayers} Alive`
+                  : mode === 'battle_royale'
+                    ? `Battle Royale • ${activePlayers} Alive`
+                    : mode === 'infinity'
+                      ? 'Infinity • Max Growth'
+                      : `Eat ${objectiveTarget} yummies`}
               </span>
               <div className="mt-1 h-2 w-28 sm:w-44 overflow-hidden rounded-full bg-slate-800">
                 <div
@@ -215,7 +227,7 @@ export default function GameplayHUD() {
               </button>
               <button
                 type="button"
-                onClick={returnHome}
+                onClick={handleReturnHome}
                 className="flex items-center justify-center gap-2 rounded-xl border-2 border-slate-700 bg-slate-800 py-2.5 font-black text-slate-200 shadow-[0_4px_0_#0f172a]"
               >
                 <Home className="h-5 w-5" /> MAIN MENU
@@ -264,16 +276,18 @@ export default function GameplayHUD() {
             </div>
 
             <div className="mt-5 flex gap-3">
+              {mode !== 'multiplayer' && (
+                <button
+                  type="button"
+                  onClick={triggerRestart}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#92400e] bg-gradient-to-b from-[#fde047] to-[#f59e0b] py-3 font-black text-[#78350f] shadow-[0_4px_0_#92400e]"
+                >
+                  <RotateCcw className="h-4 w-4" /> PLAY AGAIN
+                </button>
+              )}
               <button
                 type="button"
-                onClick={triggerRestart}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#92400e] bg-gradient-to-b from-[#fde047] to-[#f59e0b] py-3 font-black text-[#78350f] shadow-[0_4px_0_#92400e]"
-              >
-                <RotateCcw className="h-4 w-4" /> PLAY AGAIN
-              </button>
-              <button
-                type="button"
-                onClick={returnHome}
+                onClick={handleReturnHome}
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-slate-700 bg-slate-800 py-3 font-black text-white shadow-[0_4px_0_#0f172a]"
               >
                 <Home className="h-4 w-4" /> MENU

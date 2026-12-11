@@ -30,6 +30,7 @@ export default function QuickFeatureModal() {
   if (
     !activeModal ||
     activeModal === MODALS.GAME_MODES ||
+    activeModal === MODALS.PLAY_WITH_FRIENDS ||
     activeModal === MODALS.CUSTOMIZATION ||
     activeModal === MODALS.SHOP ||
     activeModal === MODALS.BACKGROUND
