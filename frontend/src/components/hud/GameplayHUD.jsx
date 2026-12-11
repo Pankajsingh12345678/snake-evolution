@@ -18,6 +18,9 @@ export default function GameplayHUD() {
   const objectiveTarget = useHudStore((s) => s.objectiveTarget);
   const isPaused = useHudStore((s) => s.isPaused);
   const isGameOver = useHudStore((s) => s.isGameOver);
+  const isVictory = useHudStore((s) => s.isVictory);
+  const mode = useHudStore((s) => s.mode);
+  const activePlayers = useHudStore((s) => s.activePlayers);
   const soundEnabled = useHudStore((s) => s.soundEnabled);
   const musicEnabled = useHudStore((s) => s.musicEnabled);
 
@@ -110,7 +113,11 @@ export default function GameplayHUD() {
             <span className="text-lg">🎁</span>
             <div className="flex flex-col">
               <span className="text-[11px] sm:text-xs font-extrabold text-white">
-                Eat {objectiveTarget} yummies
+                {mode === 'battle_royale'
+                  ? `Battle Royale • ${activePlayers} Alive`
+                  : mode === 'infinity'
+                    ? 'Infinity • Max Growth'
+                    : `Eat ${objectiveTarget} yummies`}
               </span>
               <div className="mt-1 h-2 w-28 sm:w-44 overflow-hidden rounded-full bg-slate-800">
                 <div
@@ -221,8 +228,18 @@ export default function GameplayHUD() {
       {/* Game Over Overlay */}
       {isGameOver && (
         <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#030b24]/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border-[3px] border-[#f43f5e]/80 bg-gradient-to-b from-[#1e293b] to-[#0f172a] p-6 text-center text-white shadow-2xl">
-            <h2 className="text-3xl font-black text-rose-400">GAME OVER</h2>
+          <div
+            className={`w-full max-w-sm rounded-3xl border-[3px] bg-gradient-to-b from-[#1e293b] to-[#0f172a] p-6 text-center text-white shadow-2xl ${
+              isVictory ? 'border-amber-400' : 'border-[#f43f5e]/80'
+            }`}
+          >
+            <h2
+              className={`text-3xl font-black ${
+                isVictory ? 'text-amber-300' : 'text-rose-400'
+              }`}
+            >
+              {isVictory ? 'VICTORY!' : 'GAME OVER'}
+            </h2>
             <div className="mt-4 grid grid-cols-2 gap-2.5 text-left text-xs">
               <div className="rounded-xl bg-slate-900/80 p-3">
                 <div className="text-slate-400">Final Score</div>

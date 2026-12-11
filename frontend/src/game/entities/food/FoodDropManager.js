@@ -1,102 +1,98 @@
-import { ARENA_CONFIG } from '@/game/config/arenaConfig';
+import { ARENA_CONFIG, FOOD_TYPES } from '@/game/config/arenaConfig';
+
+const FOOD_BY_ID = new Map(FOOD_TYPES.map((f) => [f.id, f]));
 
 /**
- * Generates collectible, glossy, skin-themed food drops along a defeated snake's body trail.
+ * Converts an eliminated snake's body trail into actual collectible food sprites
+ * matching the snake's recorded food consumption history (or normal food assets
+ * if no food history exists), with zero circular orbs or glow circles.
  */
 export class FoodDropManager {
-  constructor(scene, foodManager) {
+  constructor(scene, foodManager, foodHistoryManager = null) {
     this.scene = scene;
     this.foodManager = foodManager;
-  }
-
-  _ensureDropTexture(colorHex) {
-    const hexStr = colorHex.toString(16).padStart(6, '0');
-    const key = `drop-orb-${hexStr}`;
-    if (this.scene.textures.exists(key)) return key;
-
-    const tex = this.scene.textures.createCanvas(key, 44, 44);
-    const ctx = tex.getContext();
-
-    // Soft drop shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath();
-    ctx.ellipse(22, 36, 13, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Outer glow
-    ctx.fillStyle = `#${hexStr}55`;
-    ctx.beginPath();
-    ctx.arc(22, 21, 16, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Main glossy sphere
-    ctx.fillStyle = `#${hexStr}`;
-    ctx.beginPath();
-    ctx.arc(22, 21, 12.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Dark crisp rim
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Specular highlight
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.beginPath();
-    ctx.ellipse(18, 16, 4.5, 2.5, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    tex.refresh();
-    return key;
+    this.foodHistoryManager = foodHistoryManager;
+    this.droppedSnakeIds = new Set();
   }
 
   dropFromSnake(victim) {
-    if (!victim) return;
+    if (!victim || victim.hasDroppedFood || this.droppedSnakeIds.has(victim.id)) {
+      return;
+    }
 
-    const primary = victim.skin?.primary ?? 0xef2323;
-    const secondary = victim.skin?.secondary ?? primary;
-    const primaryKey = this._ensureDropTexture(primary);
-    const secondaryKey = this._ensureDropTexture(secondary);
+    // Prevent duplicate death-drop generation
+    victim.hasDroppedFood = true;
+    this.droppedSnakeIds.add(victim.id);
 
-    const pad = ARENA_CONFIG.boundaryMargin + 24;
+    const pad = ARENA_CONFIG.boundaryMargin + 26;
     const maxW = ARENA_CONFIG.worldWidth - pad;
     const maxH = ARENA_CONFIG.worldHeight - pad;
 
-    // Include head + body segments so the entire remaining mass becomes collectible food
-    const points = [{ x: victim.x, y: victim.y }, ...(victim.segments || [])];
-    const step = points.length > 45 ? 2 : 1;
+    const rawPoints = [{ x: victim.x, y: victim.y }, ...(victim.segments || [])];
+    const step = rawPoints.length > 56 ? 2 : 1;
+    const dropPoints = [];
+    for (let i = 0; i < rawPoints.length; i += step) {
+      dropPoints.push(rawPoints[i]);
+    }
 
-    for (let i = 0; i < points.length; i += step) {
-      const pt = points[i];
-      const jitterX = (Math.random() - 0.5) * 16;
-      const jitterY = (Math.random() - 0.5) * 16;
-      const fx = Math.max(pad, Math.min(maxW, pt.x + jitterX));
-      const fy = Math.max(pad, Math.min(maxH, pt.y + jitterY));
+    // Use the eliminated snake's recorded food history proportionally
+    const historyDrops = this.foodHistoryManager
+      ? this.foodHistoryManager.getProportionalDropList(victim.id, dropPoints.length)
+      : [];
 
-      const texKey = i % 2 === 0 ? primaryKey : secondaryKey;
-      const sprite = this.scene.add.image(fx, fy, texKey).setDepth(6).setScale(0.2);
+    for (let i = 0; i < dropPoints.length; i += 1) {
+      const pt = dropPoints[i];
+      const scatterAngle = i * 2.39996 + (Math.random() - 0.5) * 0.6;
+      const scatterDist = 14 + Math.random() * 24;
+      const fx = Math.max(pad, Math.min(maxW, pt.x + Math.cos(scatterAngle) * scatterDist));
+      const fy = Math.max(pad, Math.min(maxH, pt.y + Math.sin(scatterAngle) * scatterDist));
 
-      // Pop-in animation for dropped mass
+      const historyItem = historyDrops[i];
+      const foodType =
+        (historyItem && FOOD_BY_ID.get(historyItem.typeId)) ||
+        this.foodManager._pickRandomFoodType();
+
+      const textureKey = `food-${foodType.id}`;
+      const sprite = this.scene.add
+        .image(pt.x, pt.y, textureKey)
+        .setDepth(5)
+        .setScale(0.25);
+
+      // Subtle pop & scatter animation using the exact normal food artwork
       this.scene.tweens.add({
         targets: sprite,
-        scale: 1,
-        duration: 220,
+        x: fx,
+        y: fy,
+        scale: 0.95,
+        duration: 240,
         ease: 'Back.easeOut',
       });
 
       this.foodManager.foods.push({
-        id: `drop-${Math.random().toString(36).slice(2, 9)}`,
+        id: `drop-${victim.id}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+        typeId: foodType.id,
+        label: foodType.label,
+        textureKey,
         x: fx,
         y: fy,
-        radius: 19,
-        points: 18,
-        mass: 1,
+        radius: 20,
+        points: foodType.points,
+        mass: foodType.mass,
         sprite,
         phase: Math.random() * Math.PI * 2,
         isDrop: true,
+        collected: false,
       });
     }
 
+    if (this.foodHistoryManager) {
+      this.foodHistoryManager.clearHistory(victim.id);
+    }
+
     this.foodManager.rebuildSpatialHash();
+  }
+
+  reset() {
+    this.droppedSnakeIds.clear();
   }
 }

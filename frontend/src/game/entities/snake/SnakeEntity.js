@@ -41,6 +41,7 @@ export class SnakeEntity {
     };
 
     this.segmentCount = options.initialSegments || SNAKE_DEFAULTS.initialSegments;
+    this.maxSegments = options.maxSegments || 180;
     this.segmentRadius = SNAKE_DEFAULTS.segmentRadius;
     this.headRadius = SNAKE_DEFAULTS.headRadius;
     this.segmentSpacing = SNAKE_DEFAULTS.segmentSpacing;
@@ -102,7 +103,7 @@ export class SnakeEntity {
   addGrowth(points, mass = 1) {
     this.score += points;
     this.foodCollected += 1;
-    this.segmentCount = Math.min(180, this.segmentCount + mass);
+    this.segmentCount = Math.min(this.maxSegments, this.segmentCount + mass);
   }
 
   update(dt, wantsBoost = false) {

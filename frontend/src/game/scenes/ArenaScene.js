@@ -5,12 +5,15 @@ import { SnakeEntity } from '@/game/entities/snake/SnakeEntity';
 import { getSkinById, toPhaserSkin } from '@/game/entities/snake/SnakeSkinRenderer';
 import { FoodManager } from '@/game/entities/food/FoodManager';
 import { FoodDropManager } from '@/game/entities/food/FoodDropManager';
+import { FoodHistoryManager } from '@/game/entities/food/FoodHistoryManager';
 import { AIController } from '@/game/entities/ai/AIController';
 import { CollisionSystem } from '@/game/systems/collision/CollisionSystem';
 import { EliminationSystem } from '@/game/systems/collision/EliminationSystem';
 import { MapManager } from '@/game/maps/MapManager';
 import { useHudStore } from '@/store/useHudStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
+import { useGameStore } from '@/store/useGameStore';
+import { GAME_MODES } from '@/constants/gameConstants';
 
 export default class ArenaScene extends Phaser.Scene {
   constructor() {
@@ -27,11 +30,16 @@ export default class ArenaScene extends Phaser.Scene {
     this.keyboardAngle = null;
     this.touchInput = { angle: null, boosting: false };
     this.hasEnded = false;
+    this.mode = GAME_MODES.ARENA;
+    this.safeMargin = ARENA_CONFIG.boundaryMargin;
+    this.zoneGraphics = null;
   }
 
   create() {
     this.hasEnded = false;
     this.hudTimerMs = 0;
+    this.mode = useGameStore.getState().selectedMode || GAME_MODES.ARENA;
+    this.safeMargin = ARENA_CONFIG.boundaryMargin;
 
     // 1. Generate procedural food & floor textures
     generateGameTextures(this);
@@ -60,6 +68,7 @@ export default class ArenaScene extends Phaser.Scene {
       y: startY,
       angle: -0.35,
       initialSegments,
+      maxSegments: this.mode === GAME_MODES.INFINITY ? 320 : 180,
       skin: toPhaserSkin(equippedSkin),
     });
     this.playerUiColor = equippedSkin.headColor || equippedSkin.primaryColor;
@@ -70,13 +79,19 @@ export default class ArenaScene extends Phaser.Scene {
     this.cameras.main.setZoom(1);
 
     // 4. Spawn Food & AI Snakes
-    this.foodManager = new FoodManager(this);
+    this.foodHistoryManager = new FoodHistoryManager();
+    this.foodManager = new FoodManager(this, this.foodHistoryManager);
     this.foodManager.spawnInitialFood(startX, startY);
-    this.foodDropManager = new FoodDropManager(this, this.foodManager);
+    this.foodDropManager = new FoodDropManager(this, this.foodManager, this.foodHistoryManager);
     this.eliminationSystem = new EliminationSystem(this, this.foodDropManager);
 
     this.aiController = new AIController(this);
-    this.aiController.spawnAISnakes(startX, startY);
+    const aiCount = this.mode === GAME_MODES.BATTLE_ROYALE ? 15 : ARENA_CONFIG.aiCount;
+    this.aiController.spawnAISnakes(startX, startY, aiCount);
+
+    if (this.mode === GAME_MODES.BATTLE_ROYALE) {
+      this.zoneGraphics = this.add.graphics().setDepth(4);
+    }
 
     this.collisionSystem = new CollisionSystem();
 
@@ -154,10 +169,54 @@ export default class ArenaScene extends Phaser.Scene {
       this.mapManager.update(time, dt);
     }
 
-    // 4. Collisions & Eliminations
-    this.collisionSystem.update(allSnakes, this.foodManager, (victim, killer) => {
-      this._handleElimination(victim, killer);
-    });
+    // 4. Collisions & Eliminations (with shrinking safe zone in Battle Royale)
+    if (this.mode === GAME_MODES.BATTLE_ROYALE) {
+      const maxMargin = ARENA_CONFIG.worldWidth * 0.34;
+      this.safeMargin = Math.min(maxMargin, this.safeMargin + 9 * dt);
+      if (this.zoneGraphics) {
+        this.zoneGraphics.clear();
+        this.zoneGraphics.lineStyle(6, 0xec4899, 0.9);
+        this.zoneGraphics.strokeRect(
+          this.safeMargin,
+          this.safeMargin,
+          ARENA_CONFIG.worldWidth - this.safeMargin * 2,
+          ARENA_CONFIG.worldHeight - this.safeMargin * 2
+        );
+      }
+    }
+
+    this.collisionSystem.update(
+      allSnakes,
+      this.foodManager,
+      (victim, killer) => {
+        this._handleElimination(victim, killer);
+      },
+      this.mode === GAME_MODES.BATTLE_ROYALE ? this.safeMargin : null
+    );
+
+    // Check Battle Royale Victory
+    if (
+      this.mode === GAME_MODES.BATTLE_ROYALE &&
+      !this.hasEnded &&
+      this.player &&
+      this.player.alive &&
+      this._getActiveSnakes().length === 1
+    ) {
+      this.hasEnded = true;
+      const coinsEarned = Math.max(150, Math.floor(this.player.score / 10) + (this.player.bonusCoins || 0) + 150);
+      usePlayerStore.getState().recordMatchEnd({
+        score: this.player.score,
+        eliminations: this.player.eliminations,
+        coinsEarned,
+      });
+      useHudStore.getState().setGameOver({
+        isVictory: true,
+        score: this.player.score,
+        eliminations: this.player.eliminations,
+        foodCollected: this.player.foodCollected,
+        coinsEarned,
+      });
+    }
 
     // 5. Throttled HUD sync (~10 Hz)
     this.hudTimerMs += delta;
@@ -235,6 +294,15 @@ export default class ArenaScene extends Phaser.Scene {
         coinsEarned,
       });
     });
+
+    // Infinity mode respawns eliminated AI snakes so growth never ends
+    if (!victim.isPlayer && this.mode === GAME_MODES.INFINITY && this.aiController) {
+      this.time.delayedCall(1400, () => {
+        if (!this.hasEnded && this.aiController) {
+          this.aiController.respawnOneAI(this.safeMargin);
+        }
+      });
+    }
   }
 
   _publishHud() {
@@ -269,6 +337,7 @@ export default class ArenaScene extends Phaser.Scene {
     }
 
     useHudStore.getState().publishSnapshot({
+      mode: this.mode,
       score: this.player.score,
       size: this.player.segmentCount,
       rank: playerRank,
@@ -305,6 +374,14 @@ export default class ArenaScene extends Phaser.Scene {
     if (this.aiController) {
       this.aiController.destroy();
       this.aiController = null;
+    }
+    if (this.foodDropManager) {
+      this.foodDropManager.reset();
+      this.foodDropManager = null;
+    }
+    if (this.foodHistoryManager) {
+      this.foodHistoryManager.clearAll();
+      this.foodHistoryManager = null;
     }
     if (this.foodManager) {
       this.foodManager.destroy();

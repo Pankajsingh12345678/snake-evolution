@@ -11,7 +11,7 @@ export class CollisionSystem {
     this.segmentHash = new SpatialHash(110);
   }
 
-  update(snakes, foodManager, onEliminate) {
+  update(snakes, foodManager, onEliminate, customMargin = null) {
     // 1. Rebuild segment spatial hash
     this.segmentHash.clear();
     for (let i = 0; i < snakes.length; i += 1) {
@@ -51,9 +51,9 @@ export class CollisionSystem {
     }
 
     // 3. Check boundary, head-vs-body, and head-vs-head collisions
-    const minBound = ARENA_CONFIG.boundaryMargin;
-    const maxW = ARENA_CONFIG.worldWidth - ARENA_CONFIG.boundaryMargin;
-    const maxH = ARENA_CONFIG.worldHeight - ARENA_CONFIG.boundaryMargin;
+    const minBound = customMargin ?? ARENA_CONFIG.boundaryMargin;
+    const maxW = ARENA_CONFIG.worldWidth - minBound;
+    const maxH = ARENA_CONFIG.worldHeight - minBound;
 
     for (let i = 0; i < snakes.length; i += 1) {
       const snake = snakes[i];

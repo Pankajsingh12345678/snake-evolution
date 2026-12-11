@@ -19,11 +19,12 @@ export class AIController {
     this.decisionInterval = 0.12; // ~8 Hz AI decision tick
   }
 
-  spawnAISnakes(playerX, playerY) {
+  spawnAISnakes(playerX, playerY, count = ARENA_CONFIG.aiCount) {
     this.aiSnakes = [];
+    this.respawnCounter = 0;
     const pad = 160;
 
-    for (let i = 0; i < ARENA_CONFIG.aiCount; i += 1) {
+    for (let i = 0; i < count; i += 1) {
       let sx = pad + Math.random() * (ARENA_CONFIG.worldWidth - pad * 2);
       let sy = pad + Math.random() * (ARENA_CONFIG.worldHeight - pad * 2);
 
@@ -52,6 +53,29 @@ export class AIController {
       snake.aiWantBoost = false;
       this.aiSnakes.push(snake);
     }
+  }
+
+  respawnOneAI(safeMargin = 160) {
+    const pad = Math.max(160, safeMargin + 80);
+    const sx = pad + Math.random() * Math.max(200, ARENA_CONFIG.worldWidth - pad * 2);
+    const sy = pad + Math.random() * Math.max(200, ARENA_CONFIG.worldHeight - pad * 2);
+    this.respawnCounter = (this.respawnCounter || 0) + 1;
+    const idx = this.respawnCounter;
+    const initialSegs = SNAKE_DEFAULTS.initialSegments + Math.floor(Math.random() * 8);
+    const snake = new SnakeEntity(this.scene, {
+      id: `ai-respawn-${idx}-${Date.now().toString(36)}`,
+      name: AI_NAMES[idx % AI_NAMES.length],
+      isPlayer: false,
+      personality: AI_PERSONALITIES[idx % AI_PERSONALITIES.length],
+      skin: AI_SKINS[idx % AI_SKINS.length],
+      x: sx,
+      y: sy,
+      angle: Math.random() * Math.PI * 2 - Math.PI,
+      initialSegments: initialSegs,
+      initialScore: (initialSegs - SNAKE_DEFAULTS.initialSegments) * 12,
+    });
+    snake.aiWantBoost = false;
+    this.aiSnakes.push(snake);
   }
 
   update(dt, foodManager, collisionSystem, allSnakes) {

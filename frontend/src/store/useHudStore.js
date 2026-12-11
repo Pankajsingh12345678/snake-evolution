@@ -22,6 +22,8 @@ export const useHudStore = create((set) => ({
   },
   isPaused: false,
   isGameOver: false,
+  isVictory: false,
+  mode: 'arena',
   restartCounter: 0,
   soundEnabled: true,
   musicEnabled: true,
@@ -35,6 +37,7 @@ export const useHudStore = create((set) => ({
   setGameOver: (stats) =>
     set((s) => ({
       isGameOver: true,
+      isVictory: Boolean(stats.isVictory),
       isPaused: false,
       bestScore: Math.max(s.bestScore, stats.score || 0),
       score: stats.score || 0,
@@ -47,6 +50,7 @@ export const useHudStore = create((set) => ({
     set((s) => ({
       isPaused: false,
       isGameOver: false,
+      isVictory: false,
       score: 0,
       eliminations: 0,
       foodCollected: 0,
@@ -59,6 +63,7 @@ export const useHudStore = create((set) => ({
     set({
       isPaused: false,
       isGameOver: false,
+      isVictory: false,
       score: 0,
       eliminations: 0,
       foodCollected: 0,

@@ -100,14 +100,12 @@ export default function GameModesModal() {
                 <button
                   type="button"
                   onClick={() => handleModePlay(card)}
-                  className={`relative flex h-12 w-full items-center justify-center rounded-xl border-2 border-[#92400e] bg-gradient-to-b from-[#fde047] via-[#fbbf24] to-[#f59e0b] text-xl font-black tracking-wide text-white shadow-[0_5px_0_#b45309] transition active:translate-y-0.5 ${
-                    card.playable ? 'hover:brightness-110' : 'opacity-90 hover:brightness-105'
-                  }`}
+                  className="relative flex h-12 w-full items-center justify-center rounded-xl border-2 border-[#92400e] bg-gradient-to-b from-[#fde047] via-[#fbbf24] to-[#f59e0b] text-xl font-black tracking-wide text-white shadow-[0_5px_0_#b45309] transition hover:brightness-110 active:translate-y-0.5"
                   style={{
                     textShadow: '0 1.5px 0 #92400e, 0 2px 4px rgba(0,0,0,0.35)',
                   }}
                 >
-                  {card.playable ? 'PLAY' : 'COMING SOON'}
+                  PLAY
                 </button>
               </div>
             </div>

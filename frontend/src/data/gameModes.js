@@ -8,8 +8,8 @@ export const GAME_MODE_CARDS = [
     gradientClass: 'from-[#9353f8] via-[#7c3aed] to-[#5b21b6]',
     borderClass: 'border-[#c4b5fd]',
     glowClass: 'shadow-[0_14px_34px_rgba(124,58,237,0.55)]',
-    playable: false,
-    statusLabel: 'Coming Soon',
+    playable: true,
+    statusLabel: 'Playable',
   },
   {
     id: GAME_MODES.BATTLE_ROYALE,
@@ -18,8 +18,8 @@ export const GAME_MODE_CARDS = [
     gradientClass: 'from-[#f45bc5] via-[#d946ef] to-[#9333ea]',
     borderClass: 'border-[#f5d0fe]',
     glowClass: 'shadow-[0_14px_34px_rgba(217,70,239,0.55)]',
-    playable: false,
-    statusLabel: 'Coming Soon',
+    playable: true,
+    statusLabel: 'Playable',
   },
   {
     id: GAME_MODES.ARENA,

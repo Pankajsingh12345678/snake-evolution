@@ -6,8 +6,9 @@ import { SpatialHash } from '@/game/utils/SpatialHash';
  * including dropped food when snakes are eliminated.
  */
 export class FoodManager {
-  constructor(scene) {
+  constructor(scene, foodHistoryManager = null) {
     this.scene = scene;
+    this.foodHistoryManager = foodHistoryManager;
     this.foods = [];
     this.foodHash = new SpatialHash(140);
     this.totalWeight = FOOD_TYPES.reduce((sum, f) => sum + f.weight, 0);
@@ -56,13 +57,17 @@ export class FoodManager {
 
   spawnFoodAt(x, y, forcedType = null) {
     const type = forcedType || this._pickRandomFoodType();
+    const textureKey = `food-${type.id}`;
     const sprite = this.scene.add
-      .image(x, y, `food-${type.id}`)
+      .image(x, y, textureKey)
       .setDepth(5)
       .setScale(0.95);
 
     const foodItem = {
       id: `${type.id}-${Math.random().toString(36).slice(2, 9)}`,
+      typeId: type.id,
+      label: type.label,
+      textureKey,
       x,
       y,
       radius: 20,
@@ -70,37 +75,28 @@ export class FoodManager {
       mass: type.mass,
       sprite,
       phase: Math.random() * Math.PI * 2,
+      collected: false,
     };
 
     this.foods.push(foodItem);
     return foodItem;
   }
 
-  dropFoodFromSnake(snake) {
-    if (!snake || !snake.segments) return;
-    // Drop a trail of high-value food along the eliminated snake's body
-    for (let i = 0; i < snake.segments.length; i += 2) {
-      const seg = snake.segments[i];
-      const jitterX = (Math.random() - 0.5) * 18;
-      const jitterY = (Math.random() - 0.5) * 18;
-      const fx = Math.max(
-        ARENA_CONFIG.boundaryMargin + 20,
-        Math.min(ARENA_CONFIG.worldWidth - ARENA_CONFIG.boundaryMargin - 20, seg.x + jitterX)
-      );
-      const fy = Math.max(
-        ARENA_CONFIG.boundaryMargin + 20,
-        Math.min(ARENA_CONFIG.worldHeight - ARENA_CONFIG.boundaryMargin - 20, seg.y + jitterY)
-      );
-      this.spawnFoodAt(fx, fy, FOOD_TYPES[7]); // Cake / rich dropped food
-    }
-    this.rebuildSpatialHash();
-  }
-
   collectFood(foodItem, collectorSnake) {
+    if (!foodItem || foodItem.collected || !collectorSnake || !collectorSnake.alive) {
+      return;
+    }
+
     const idx = this.foods.indexOf(foodItem);
     if (idx === -1) return;
 
+    // Prevent multiple snakes from collecting the same food object
+    foodItem.collected = true;
     this.foods.splice(idx, 1);
+
+    if (this.foodHistoryManager && foodItem.typeId) {
+      this.foodHistoryManager.recordConsumption(collectorSnake.id, foodItem);
+    }
 
     if (collectorSnake.isPlayer) {
       this._spawnFloatingScore(foodItem.x, foodItem.y, foodItem.points);
